@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Family Santa 2025 🎄</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    text-align: center;
+    background: #f5f5f5;
+  }
+  canvas {
+    background: #fff;
+    border-radius: 50%;
+    margin-top: 20px;
+  }
+  button {
+    padding: 10px 20px;
+    font-size: 16px;
+    margin: 10px;
+    cursor: pointer;
+  }
+  #result {
+    font-size: 18px;
+    margin-top: 15px;
+    font-weight: bold;
+  }
+</style>
+</head>
+
+<body>
+
+<h1>Family Santa 2025 🎄</h1>
+
+<label>Enter your name (you will be excluded):</label><br>
+<input type="text" id="myName" placeholder="Your name">
+<button id="setNameBtn">Set Name</button>
+
+<br>
+
+<canvas id="wheelCanvas" width="400" height="400"></canvas>
+
+<br>
+<button id="spinBtn" disabled>SPIN 🎁</button>
+
+<div id="result"></div>
+
+<script>
+/* ===== ONE-TIME USE LOCK ===== */
+if (localStorage.getItem("santa_used")) {
+  document.body.innerHTML = "<h2>🎄 This link has already been used.</h2>";
+}
+
+/* ===== CANVAS SETUP ===== */
+const canvas = document.getElementById("wheelCanvas");
+const ctx = canvas.getContext("2d");
+const centerX = 200, centerY = 200, radius = 180;
+
+/* ===== FINAL NAMES ===== */
+let participants = [
+  "Aine",
+  "Apuuli",
+  "Emma",
+  "Aisha",
+  "Nobert",
+  "Lucy",
+  "Araali",
+  "Ajuna",
+  "Komu",
+  "Kakyo"
+];
+
+const colors = ["#f44336","#ff9800","#ffc107","#4caf50","#2196f3","#9c27b0","#e91e63"];
+
+let startAngle = 0;
+let spinning = false;
+let userSet = false;
+
+/* ===== DRAW POINTER ===== */
+function drawPointer() {
+  ctx.fillStyle = "#000";
+  ctx.beginPath();
+  ctx.moveTo(centerX - 10, centerY - radius - 5);
+  ctx.lineTo(centerX + 10, centerY - radius - 5);
+  ctx.lineTo(centerX, centerY - radius + 15);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/* ===== DRAW WHEEL ===== */
+function drawWheel() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+
+  const arc = 2 * Math.PI / participants.length;
+
+  for (let i = 0; i < participants.length; i++) {
+    const angle = startAngle + i * arc;
+
+    ctx.beginPath();
+    ctx.moveTo(centerX, centerY);
+    ctx.arc(centerX, centerY, radius, angle, angle + arc);
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(centerX, centerY);
+    ctx.rotate(angle + arc / 2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 16px Arial";
+    ctx.fillText(participants[i], radius - 20, 5);
+    ctx.restore();
+  }
+
+  drawPointer();
+}
+
+drawWheel();
+
+/* ===== EXCLUDE USER ===== */
+document.getElementById("setNameBtn").onclick = () => {
+  const myName = document.getElementById("myName").value.trim();
+
+  if (!myName) {
+    alert("Enter your name first.");
+    return;
+  }
+
+  const index = participants.findIndex(
+    n => n.toLowerCase() === myName.toLowerCase()
+  );
+
+  if (index === -1) {
+    alert("Name not found.");
+    return;
+  }
+
+  participants.splice(index, 1);
+  userSet = true;
+  document.getElementById("spinBtn").disabled = false;
+  document.getElementById("result").textContent = `${myName} excluded successfully.`;
+  drawWheel();
+};
+
+/* ===== SPIN LOGIC ===== */
+document.getElementById("spinBtn").onclick = () => {
+  if (spinning || !userSet) return;
+
+  spinning = true;
+
+  const arc = 2 * Math.PI / participants.length;
+  const randomIndex = Math.floor(Math.random() * participants.length);
+  const spins = Math.floor(Math.random() * 3) + 5;
+
+  const finalAngle =
+    spins * 2 * Math.PI -
+    randomIndex * arc -
+    arc / 2 -
+    Math.PI / 2;
+
+  const duration = 3500;
+  const startTime = performance.now();
+  const initialAngle = startAngle;
+
+  function animate(time) {
+    const elapsed = Math.min(time - startTime, duration);
+    const progress = elapsed / duration;
+    const ease = 1 - Math.pow(1 - progress, 3);
+
+    startAngle = initialAngle + (finalAngle - initialAngle) * ease;
+    drawWheel();
+
+    if (elapsed < duration) {
+      requestAnimationFrame(animate);
+    } else {
+      const chosen = participants[randomIndex];
+      document.getElementById("result").textContent = `🎁 You got: ${chosen}`;
+      localStorage.setItem("santa_used", "true");
+      spinning = false;
+    }
+  }
+
+  requestAnimationFrame(animate);
+};
+</script>
+
+</body>
+</html>
